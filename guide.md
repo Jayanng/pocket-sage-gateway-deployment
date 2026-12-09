@@ -520,7 +520,8 @@ JSON-RPC relays are unaffected.
 ## Proof bundle for S2-HI-05
 
 - Preapproval: granted by Jerry in the ambassador Discord channel,
-  Dec 9, 2026. Beta TestNet approved, mock-only not accepted, guide must
+  Dec 9, 2026 ([message link](https://discord.com/channels/553741558869131266/1471227849552957494/1580129530851360809)).
+  Beta TestNet approved, mock-only not accepted, guide must
   include setup steps, sanitized configuration, and evidence of
   successful real relays.
 - This guide, with the sanitized config in section 9 (no private key,

@@ -1,6 +1,6 @@
 # S2-HI-05 proof, SAGE gateway on Beta TestNet
 
-Preapproval: granted by Jerry in the ambassador Discord channel, Dec 9, 2026. Beta TestNet approved. Mock-only not accepted. The guide must include setup steps, a sanitized configuration, and evidence of successful real relays.
+Preapproval: granted by Jerry in the ambassador Discord channel, Dec 9, 2026 ([message link](https://discord.com/channels/553741558869131266/1471227849552957494/1580129530851360809)). Beta TestNet approved. Mock-only not accepted. The guide must include setup steps, a sanitized configuration, and evidence of successful real relays.
 
 ## What ran
 

@@ -2,7 +2,7 @@
 
 S2-HI-05, Test and Document a Sage Gateway Deployment, 300 XP, Season 2. A SAGE gateway deployed on Pocket Beta TestNet, tested with real relays, with a setup guide a new operator can follow end to end.
 
-Preapproval was granted by Jerry in the ambassador Discord channel on Dec 9, 2026. Beta TestNet approved, mock-only not accepted.
+Preapproval was granted by Jerry in the ambassador Discord channel on Dec 9, 2026 ([message link](https://discord.com/channels/553741558869131266/1471227849552957494/1580129530851360809)). Beta TestNet approved, mock-only not accepted.
 
 ## Inside
 
