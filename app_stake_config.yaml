@@ -1,0 +1,8 @@
+# Application stake config, Beta TestNet, S2-HI-05
+# Minimum application stake verified live: 1,000,000,000 upokt (1,000 POKT)
+# Service pnf-anvil chosen because eth has no suppliers on Beta (verified live,
+# 60 suppliers listed Dec 9, 2026). pnf-anvil has 41 suppliers, JSON_RPC.
+# The live app was later restaked to 1,100 POKT for the cross-check, see proof.md.
+stake_amount: 1000000000upokt
+service_ids:
+  - pnf-anvil

@@ -1,0 +1,32 @@
+# SAGE gateway config, Pocket Beta TestNet, S2-HI-05
+# Deployed config, verified live Dec 9, 2026.
+# Gateway: pokt180kpcun4d4qudv6udynvfr5zk5znl9hvg0uhm8 (staked 5,000 test POKT)
+# Application: pokt15aeacw23jthkmg42d0w5sxersaf99zppnl74ej (staked 1,100 test POKT
+# after restakes, delegated to the gateway, service pnf-anvil)
+# The signing key is NOT in this file. It comes from the environment:
+#   SAGE_GATEWAY_KEY=<64-char hex> (exported from the keyring, see the guide)
+# SAGE fails startup if the variable is unset or empty.
+# rpc_url is the public Beta endpoint from the guide. On the build VM it
+# pointed at a local forwarder, because the VM egress proxy breaks the
+# CometBFT client. Use the public URL on a normal machine.
+full_node_config:
+  rpc_url: https://sauron-rpc.beta.infra.pocket.network
+  grpc_config:
+    host_port: sauron-grpc.beta.infra.pocket.network:443
+    insecure: false
+gateway_config:
+  gateway_mode: centralized
+  # Beta reality, verified Dec 9, 2026: 6 of the 7 pnf-anvil endpoint URLs are
+  # dead, but 32 of 41 suppliers share the one live URL. Retries rotate to a
+  # new endpoint each time, so 10 retries reliably lands on a live supplier.
+  # SAGE defaults max_retries to 0 (no retry) when unset.
+  retry_config:
+    max_retries: 10
+  gateway_address: "pokt180kpcun4d4qudv6udynvfr5zk5znl9hvg0uhm8"
+  gateway_private_key_hex: "${SAGE_GATEWAY_KEY}"
+  owned_apps_addresses:
+    - "pokt15aeacw23jthkmg42d0w5sxersaf99zppnl74ej"
+  services:
+    - id: pnf-anvil
+      type: evm
+      rpc_types: [json_rpc, websocket]
