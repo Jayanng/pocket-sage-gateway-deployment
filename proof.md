@@ -21,6 +21,13 @@ SAGE v0.1.0 on Beta TestNet (chain ID pocket-lego-testnet), port 3069 on localho
 - Independent cross-check: a relayed Pocket block 1 hash through pnf-pocket-beta exactly equals the direct public Beta RPC hash 43D60C4DC5BFEC0084F4044C506AFCD840E113851C77AE0514606231CFE3F074.
 - The guide is honest about what does not prove a relay: eth_chainId and net_version are answered from SAGE height tracking, so the proof rests on the methods that must reach a supplier and on the metrics above.
 
+## WebSocket test, Dec 9, 2026
+
+- The gateway accepts a client WebSocket connection on localhost:3069 and starts a bridge to the supplier (`ws open: starting bridge` in the log).
+- The bridge dial fails on this VM: `dial "wss://rm.beta.infra.pocket.network": tls: first record does not look like a TLS handshake`. SAGE's WebSocket dialer does not use the egress proxy, so the dial hits the proxy's plain HTTP reply. Same class of issue as the RPC forwarder in the guide.
+- The supplier endpoint is live. Dialed through the proxy, it answers HTTP 400 `{"error":"missing service ID"}` without a service ID, and opens the WebSocket when `Target-Service-Id: pnf-anvil` is sent. A raw client cannot complete a relay because the RelayMiner needs a signed Pocket session, which the gateway provides.
+- A full WebSocket relay through SAGE is not proven from this machine. On a normal machine with direct internet, the dial reaches the same live endpoint, so a WebSocket relay should succeed there. The JSON-RPC relay proof above is unaffected.
+
 ## Why pnf-anvil, not eth
 
 Eth has zero suppliers on Beta TestNet, verified live. pnf-anvil has 41 suppliers. The guide stakes the application for pnf-anvil and says so plainly.

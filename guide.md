@@ -371,6 +371,39 @@ Seven client requests, seven successes, all against
 `origin="chain"` means a supplier's answer delivered as it was, and
 `sage_cache_misses_total` was 7, so nothing was served from cache.
 
+### WebSocket
+
+The config in section 9 declares `rpc_types: [json_rpc, websocket]`, so
+the WebSocket path was tested too. Connect to the gateway over WebSocket
+and send a request that must reach a supplier:
+
+```js
+const ws = new WebSocket("ws://localhost:3069/v1", {
+  headers: { "Target-Service-Id": "pnf-anvil" },
+});
+ws.send(JSON.stringify({ jsonrpc: "2.0", method: "eth_getBlockByNumber", params: ["0x0", false], id: 1 }));
+ws.send(JSON.stringify({ jsonrpc: "2.0", method: "eth_subscribe", params: ["newHeads"], id: 2 }));
+```
+
+Verified result, Dec 9, 2026: the gateway accepts the connection and
+starts a bridge to the supplier (`ws open: starting bridge` in the log),
+but the bridge dial fails and the requests never answer. The log error
+is `dial "wss://rm.beta.infra.pocket.network": tls: first record does
+not look like a TLS handshake`. The supplier is not the problem. Dialing
+the same endpoint through a proxy reaches the RelayMiner, which answers
+HTTP 400 `{"error":"missing service ID"}` without a service ID, and
+opens the WebSocket when `Target-Service-Id: pnf-anvil` is sent. The
+failure is this build machine: it reaches the internet only through an
+HTTP egress proxy, and SAGE's WebSocket dialer does not use the proxy,
+so the dial hits the proxy's plain HTTP reply instead of TLS. It is the
+same class of issue as Troubleshooting 1, where the block poller needed
+a local forwarder. A raw client also cannot complete a relay through the
+supplier directly, because the RelayMiner needs a signed Pocket session,
+which is what the gateway provides. So a full WebSocket relay through
+SAGE is not proven from this machine. On a normal machine with direct
+internet, the dial reaches the same live endpoint, so a WebSocket relay
+should succeed there. The JSON-RPC relay proof above is unaffected.
+
 ### Independent check: relayed data matches the chain
 
 To confirm a relay returns true chain data and not just a plausible
@@ -473,6 +506,17 @@ It waits on a confirmation prompt. Add `--yes`.
 The release tarball stores numeric ownership. Extract with
 `tar xzf <file> --no-same-owner`.
 
+**WebSocket requests hang and the log shows
+`tls: first record does not look like a TLS handshake`.**
+SAGE's WebSocket dialer does not use the proxy environment variables, so
+on a machine behind an HTTP egress proxy the dial hits the proxy's plain
+HTTP reply. The supplier endpoint is live: it answers through the proxy
+with `missing service ID` when no service ID is sent, and opens the
+WebSocket when `Target-Service-Id` is sent. On a normal machine this
+does not apply. There is no config option in the guide to redirect the
+dial, so a WebSocket relay cannot be proven from a proxy-only machine.
+JSON-RPC relays are unaffected.
+
 ## Proof bundle for S2-HI-05
 
 - Preapproval: granted by Jerry in the ambassador Discord channel,
@@ -493,6 +537,11 @@ The release tarball stores numeric ownership. Extract with
   plus the `pnf-pocket-beta` cross-check where the relayed block 1 hash
   equals the direct RPC hash
   `43D60C4DC5BFEC0084F4044C506AFCD840E113851C77AE0514606231CFE3F074`.
+- WebSocket: tested Dec 9, 2026. The gateway accepts the connection and
+  starts the bridge, but the supplier dial fails on this proxy-only
+  machine (see section 10). The supplier endpoint is live through the
+  proxy. A full WebSocket relay through SAGE is not proven from this
+  machine.
 
 ## Sources
 
