@@ -6,10 +6,10 @@ Preapproval was granted by Jerry in the ambassador Discord channel on Dec 9, 202
 
 ## Inside
 
-- guide.md, the full setup guide.
-- sage-beta-config.yaml, the deployed config, sanitized. The signing key comes from the environment, never from a file.
-- gateway_stake_config.yaml and app_stake_config.yaml, the stake configs.
-- proof.md, the on-chain state, the relay evidence, and the metrics.
+- [guide.md](guide.md), the full setup guide.
+- [sage-beta-config.yaml](sage-beta-config.yaml), the deployed config, sanitized. The signing key comes from the environment, never from a file.
+- [gateway_stake_config.yaml](gateway_stake_config.yaml) and [app_stake_config.yaml](app_stake_config.yaml), the stake configs.
+- [proof.md](proof.md), the on-chain state, the relay evidence, and the metrics.
 
 ## What was proven
 
