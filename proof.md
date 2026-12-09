@@ -23,10 +23,13 @@ SAGE v0.1.0 on Beta TestNet (chain ID pocket-lego-testnet), port 3069 on localho
 
 ## WebSocket test, Dec 9, 2026
 
-- The gateway accepts a client WebSocket connection on localhost:3069 and starts a bridge to the supplier (`ws open: starting bridge` in the log).
-- The bridge dial fails on this VM: `dial "wss://rm.beta.infra.pocket.network": tls: first record does not look like a TLS handshake`. SAGE's WebSocket dialer does not use the egress proxy, so the dial hits the proxy's plain HTTP reply. Same class of issue as the RPC forwarder in the guide.
-- The supplier endpoint is live. Dialed through the proxy, it answers HTTP 400 `{"error":"missing service ID"}` without a service ID, and opens the WebSocket when `Target-Service-Id: pnf-anvil` is sent. A raw client cannot complete a relay because the RelayMiner needs a signed Pocket session, which the gateway provides.
-- A full WebSocket relay through SAGE is not proven from this machine. On a normal machine with direct internet, the dial reaches the same live endpoint, so a WebSocket relay should succeed there. The JSON-RPC relay proof above is unaffected.
+Proven on jayanng, a second machine with direct internet, same config, fresh keys, fresh stakes. Gateway `pokt14cwla5uxrutd9qfhj8736r4wjct7uctpfuvq8n` staked 5,000 test POKT, txhash `3AC4741AF562A0340D6ABBEF31BB776A4A7357A5ED3BDEEF7CFB979622E56722`. Application `pokt1yz4wa2uqv77nfvxhh7ql0v7dcf8j56g3f4u25z` staked 1,000 test POKT for `pnf-anvil`, txhash `01D2F4ED7167D51780E90D240E0B770785CC308E1398AA450ABC60631E38D67F`, delegated to the gateway, txhash `1C70C8532ECF94483E1224FD8F93606D3694EF5F5B70B255C21114CE7B6F2843`.
+
+- The gateway accepts a client WebSocket connection and the bridge to the supplier starts (`websocket: bridge started`, `wss://rm.beta.infra.pocket.network`).
+- `eth_getBlockByNumber` for block 0 over WebSocket returned the Anvil genesis block hash `0x2c308b9ff3334fa68ab543e4fd4dfd173d1594e960be9b690e06723bf7af44f8`, matching the JSON-RPC relay exactly.
+- `eth_subscribe` for `newHeads` was accepted with subscription id `0x517a6e5a733651766250733775763650`. The bridge held open for the full 90 second test. No new-head notification arrived, as expected: Anvil mines on demand and nothing transacted.
+- Metrics: `sage_websocket_answer_seconds_count` 2, `sage_websocket_subscribe_acks_total` outcome ok 1 for the bridge supplier, `sage_websocket_frames_total` 4 each way. WebSocket answers are counted in the `sage_websocket_*` metrics, not in `sage_heuristic_verdicts_total`.
+- The first VM could not prove this because SAGE's WebSocket dialer does not use its egress proxy. The supplier endpoint was proven live through the proxy, and the relay was proven on jayanng.
 
 ## Why pnf-anvil, not eth
 

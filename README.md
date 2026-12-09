@@ -13,6 +13,6 @@ Preapproval was granted by Jerry in the ambassador Discord channel on Dec 9, 202
 
 ## What was proven
 
-The gateway served real relays on Beta TestNet. 7 successful relays in the main run, plus 2 more in the final run, with the metrics to show it. The full evidence is in proof.md.
+The gateway served real relays on Beta TestNet. 7 successful relays in the main run, plus 2 more in the final run, with the metrics to show it. The WebSocket relay is proven too, on a second machine with direct internet: a block relay and an accepted subscription over WebSocket, with the metrics to show it. The full evidence is in proof.md.
 
 All numbers are a Dec 9, 2026 snapshot. No secrets in this repo. Keys stay out of every file.

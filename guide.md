@@ -385,24 +385,43 @@ ws.send(JSON.stringify({ jsonrpc: "2.0", method: "eth_getBlockByNumber", params:
 ws.send(JSON.stringify({ jsonrpc: "2.0", method: "eth_subscribe", params: ["newHeads"], id: 2 }));
 ```
 
-Verified result, Dec 9, 2026: the gateway accepts the connection and
-starts a bridge to the supplier (`ws open: starting bridge` in the log),
-but the bridge dial fails and the requests never answer. The log error
-is `dial "wss://rm.beta.infra.pocket.network": tls: first record does
-not look like a TLS handshake`. The supplier is not the problem. Dialing
-the same endpoint through a proxy reaches the RelayMiner, which answers
-HTTP 400 `{"error":"missing service ID"}` without a service ID, and
-opens the WebSocket when `Target-Service-Id: pnf-anvil` is sent. The
-failure is this build machine: it reaches the internet only through an
-HTTP egress proxy, and SAGE's WebSocket dialer does not use the proxy,
-so the dial hits the proxy's plain HTTP reply instead of TLS. It is the
-same class of issue as Troubleshooting 1, where the block poller needed
-a local forwarder. A raw client also cannot complete a relay through the
-supplier directly, because the RelayMiner needs a signed Pocket session,
-which is what the gateway provides. So a full WebSocket relay through
-SAGE is not proven from this machine. On a normal machine with direct
-internet, the dial reaches the same live endpoint, so a WebSocket relay
-should succeed there. The JSON-RPC relay proof above is unaffected.
+Verified result, Dec 9, 2026, on a second machine with direct internet
+(jayanng, a Linux VM, same config, fresh keys, fresh stakes): the gateway
+accepts the connection, the bridge to the supplier starts
+(`websocket: bridge started`, supplier `wss://rm.beta.infra.pocket.network`),
+`eth_getBlockByNumber` for block 0 returns the Anvil genesis block hash
+`0x2c308b9ff3334fa68ab543e4fd4dfd173d1594e960be9b690e06723bf7af44f8`,
+and `eth_subscribe` for `newHeads` is accepted with subscription id
+`0x517a6e5a733651766250733775763650`. The bridge held open for the full
+90 second test. No new-head notification arrived in that window, which is
+expected: Anvil only mines on demand and nothing transacted, so no new
+head existed to notify about.
+
+The metrics prove the relay went through the supplier:
+
+```
+sage_websocket_answer_seconds_count{operator="pocket.network",service_id="pnf-anvil"} 2
+sage_websocket_subscribe_acks_total{operator="pocket.network",outcome="ok",owner="pokt1zer0ft70k8kfrwenshwqx2nazysjw7shgmrvq8",service_id="pnf-anvil"} 1
+sage_websocket_frames_total{direction="client_to_endpoint",service_id="pnf-anvil"} 4
+sage_websocket_frames_total{direction="endpoint_to_client",service_id="pnf-anvil"} 4
+```
+
+Two supplier answers over WebSocket, one subscribe ack with outcome ok,
+four frames each way. Note that WebSocket answers are counted in the
+`sage_websocket_*` metrics, not in `sage_heuristic_verdicts_total`,
+which only carries the JSON-RPC relays.
+
+Why a second machine: the first build machine reaches the internet only
+through an HTTP egress proxy, and SAGE's WebSocket dialer does not use the
+proxy, so the bridge dial there fails with `tls: first record does not
+look like a TLS handshake`. The supplier is not the problem. Dialing the
+same endpoint through a proxy reaches the RelayMiner, which answers HTTP
+400 `{"error":"missing service ID"}` without a service ID and opens the
+WebSocket when `Target-Service-Id: pnf-anvil` is sent. On a machine with
+direct internet, the dial reaches the live endpoint and the relay works,
+as proven above. A raw client cannot complete a relay through the supplier
+directly, because the RelayMiner needs a signed Pocket session, which is
+what the gateway provides.
 
 ### Independent check: relayed data matches the chain
 
@@ -512,10 +531,10 @@ SAGE's WebSocket dialer does not use the proxy environment variables, so
 on a machine behind an HTTP egress proxy the dial hits the proxy's plain
 HTTP reply. The supplier endpoint is live: it answers through the proxy
 with `missing service ID` when no service ID is sent, and opens the
-WebSocket when `Target-Service-Id` is sent. On a normal machine this
-does not apply. There is no config option in the guide to redirect the
-dial, so a WebSocket relay cannot be proven from a proxy-only machine.
-JSON-RPC relays are unaffected.
+WebSocket when `Target-Service-Id` is sent. There is no config option in
+the guide to redirect the dial, so a WebSocket relay cannot be proven
+from a proxy-only machine. Run the test on a machine with direct internet
+instead, as section 10 shows. JSON-RPC relays are unaffected.
 
 ## Proof bundle for S2-HI-05
 
@@ -538,11 +557,17 @@ JSON-RPC relays are unaffected.
   plus the `pnf-pocket-beta` cross-check where the relayed block 1 hash
   equals the direct RPC hash
   `43D60C4DC5BFEC0084F4044C506AFCD840E113851C77AE0514606231CFE3F074`.
-- WebSocket: tested Dec 9, 2026. The gateway accepts the connection and
-  starts the bridge, but the supplier dial fails on this proxy-only
-  machine (see section 10). The supplier endpoint is live through the
-  proxy. A full WebSocket relay through SAGE is not proven from this
-  machine.
+- WebSocket: proven Dec 9, 2026, on a second machine with direct
+  internet (jayanng). Gateway
+  `pokt14cwla5uxrutd9qfhj8736r4wjct7uctpfuvq8n` staked 5,000 test POKT,
+  txhash `3AC4741AF562A0340D6ABBEF31BB776A4A7357A5ED3BDEEF7CFB979622E56722`.
+  Application `pokt1yz4wa2uqv77nfvxhh7ql0v7dcf8j56g3f4u25z` staked 1,000
+  test POKT for `pnf-anvil`, txhash
+  `01D2F4ED7167D51780E90D240E0B770785CC308E1398AA450ABC60631E38D67F`,
+  delegated to the gateway, txhash
+  `1C70C8532ECF94483E1224FD8F93606D3694EF5F5B70B255C21114CE7B6F2843`.
+  `eth_getBlockByNumber` over WebSocket returned the genesis hash,
+  `eth_subscribe` was accepted, metrics in section 10.
 
 ## Sources
 
